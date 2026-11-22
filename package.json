@@ -1,11 +1,14 @@
 {
   "name": "aesthetic-manager",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.7.0",
   "type": "module",
   "description": "OnGyeol Manager: booking-based multi-industry store management PWA (Supabase)",
   "scripts": {
-    "test": "node --test tests/test.domain.mjs tests/test.cloud.mjs tests/test.brand.mjs tests/test.roles.mjs",
-    "test:syntax": "node --check web/app.js && node --check web/sync.js && node --check web/domain.js"
+    "test": "node --test tests/test.domain.mjs tests/test.cloud.mjs tests/test.brand.mjs tests/test.roles.mjs tests/test_v14_features.mjs tests/test_ux_v15.mjs tests/test_v17_integrity.mjs",
+    "test:syntax": "node --check web/app.js && node --check web/sync.js && node --check web/domain.js",
+    "test:browser": "python tests/test_ux_v15_browser.py",
+    "test:browser:full": "python tests/test_full_workflows_v16.py",
+    "test:all-local": "npm run test:syntax && npm test && python tests/test_auth_ui_browser.py && python tests/test_settings_v13_browser.py && python tests/test_ux_v15_browser.py && python tests/test_full_workflows_v16.py"
   }
 }

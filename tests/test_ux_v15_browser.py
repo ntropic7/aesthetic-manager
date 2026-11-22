@@ -1,0 +1,109 @@
+"""Browser smoke test with a fake Supabase endpoint; does not test the real hosted service."""
+import json, re
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).parents[1]
+state={"customers":[],"reservations":[],"consultations":[],"followups":[],"audits":[],"photos":[],"waitlist":[],"inventory":[],"treatments":[],"membershipUsages":[],"payments":[],"messageDrafts":[],"staffShifts":[],"intakeForms":[],"consents":[],"campaigns":[],"snapshots":[],"messageQueue":[],"hygieneTasks":[],"shopTasks":[],"staffNames":[],"rooms":["공간 A"],"services":[],"weekSeeded":True,"shopConfig":{"name":"테스트 스튜디오","parkingMinutes":120,"cancelHours":24,"commissions":[]}}
+backend={'member':False,'rev':0,'data':state}
+SUID='bb0ac294-cccc-4f48-955a-908bd270cee2'; SHOP='e6ab12ff-ffff-4f48-a98a-ccbca2d55ab4'
+
+errors=[]
+try:
+ with sync_playwright() as p:
+  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  def setup(page):
+   page.on('pageerror',lambda e:errors.append(str(e)))
+   def config(route):route.fulfill(status=200,content_type='application/javascript',body="window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false};")
+   def local(route):
+    from urllib.parse import urlparse
+    path=urlparse(route.request.url).path.lstrip('/') or 'index.html'
+    f=ROOT/'web'/path
+    if not f.is_file():return route.fulfill(status=404,body='not found')
+    mime=('text/javascript' if path.endswith('.js') else 'text/css' if path.endswith('.css') else 'text/html' if path.endswith('.html') else 'application/json')
+    route.fulfill(status=200,content_type=mime,body=f.read_bytes())
+   page.route('https://app.test/**',local)
+   page.route('**/config.js',config)
+   def cloud(route):
+    req=route.request;u=req.url
+    path=u.split('supabase.co',1)[-1]
+    if '/auth/v1/token' in path or '/auth/v1/signup' in path:
+     data={'access_token':'test-token','refresh_token':'test-refresh','expires_in':3600,'token_type':'bearer','user':{'id':SUID,'email':'test@example.com'}}
+    elif '/auth/v1/user' in path:data={'id':SUID,'email':'test@example.com'}
+    elif '/rest/v1/shop_members?' in path:data=([{'shop_id':SHOP,'role':'owner'}] if backend['member'] else [])
+    elif '/rest/v1/rpc/ongeol_create_shop' in path:backend['member']=True;data=SHOP
+    elif '/rest/v1/shops?' in path:data=[{'name':'테스트 스튜디오'}]
+    elif '/rest/v1/shop_states?' in path:data=[{'revision':backend['rev'],'data':backend['data']}]
+    elif '/rest/v1/rpc/ongeol_save_state' in path:
+     payload=json.loads(req.post_data or '{}')
+     if payload['p_expected_revision']!=backend['rev']:
+      return route.fulfill(status=400,content_type='application/json',body=json.dumps({'message':'stale_revision'}))
+     backend['data']=payload['p_data'];backend['rev']+=1;data=backend['rev']
+    elif '/auth/v1/logout' in path:data={}
+    else:
+     errors.append('unexpected fetch '+path);data={}
+    route.fulfill(status=200,content_type='application/json',body=json.dumps(data,ensure_ascii=False))
+   page.route('https://demo.supabase.co/**',cloud)
+  context=browser.new_context(viewport={'width':400,'height':820})
+  page=context.new_page();page.set_default_timeout(4000);setup(page)
+  html=(ROOT/'web'/'index.html').read_text().replace('<script src="./config.js"></script><script type="module" src="./app.js"></script>','')
+  page.set_content(html.replace('<link rel="stylesheet" href="./style.css">','').replace('<link rel="manifest" href="./manifest.webmanifest">','').replace('<link rel="icon" type="image/svg+xml" href="./icon.svg">',''),wait_until='domcontentloaded')
+  page.add_style_tag(content=(ROOT/'web'/'style.css').read_text())
+  page.evaluate("window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false};")
+  domain=(ROOT/'web'/'domain.js').read_text().replace('export const ','const ').replace('export function ','function ')
+  sync=(ROOT/'web'/'sync.js').read_text().replace('export const ','const ').replace('export function ','function ').replace('export class ','class ')
+  app=(ROOT/'web'/'app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { bookingConflict, validateSlot, validateShopState } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
+  code='\n'.join(['(function(){',domain,'Object.assign(window,{bookingConflict,validateSlot,validateShopState});})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
+  page.evaluate((ROOT/'tests'/'mock_fetch.js').read_text())
+  page.add_script_tag(content=code)
+  assert page.get_by_text('온결 매니저',exact=False).count() >= 1
+  page.locator('#authEmail').fill('test@example.com');page.locator('#authPassword').fill('somepassword')
+  page.get_by_role('button',name='로그인',exact=True).click()
+  page.locator('#accountTerms').check();page.locator('#accountNotice').check()
+  page.locator('#accountDocumentSave').click()
+  page.locator('#newShopMode').click()
+  page.locator('#shopNameInput').fill('테스트 스튜디오')
+  page.locator('#firstStaffName').fill('가상 첫 직원')
+  page.locator('#firstStaffPosition').fill('실장')
+  page.locator('#linkCreatorStaff').check()
+  page.get_by_role('button',name='첫 직원과 함께 매장 개설').click()
+  page.get_by_role('heading',name='오늘 예약',exact=True).wait_for()
+  # Real browser responsive smoke; only fake customer/server data.
+  (ROOT/'product/design/screenshots').mkdir(parents=True,exist_ok=True)
+  checks=[]
+  for width in (320,360,390,430,768,1024,1366):
+   page.set_viewport_size({'width':width,'height':800})
+   page.evaluate("document.querySelector('[data-nav=\"today\"]').click()")
+   page.wait_for_timeout(90)
+   m=page.evaluate("""() => ({viewport:innerWidth,body:document.documentElement.scrollWidth,main:document.getElementById('main').getBoundingClientRect().width})""")
+   assert m['body'] <= m['viewport']+1,('horizontal page overflow on today',width,m)
+   checks.append(('today',m))
+   if width in (320,390,1366): page.screenshot(path=str(ROOT/f'product/design/screenshots/today_{width}.png'),full_page=False)
+   page.evaluate("document.querySelector('[data-nav=\"settings\"]').click()")
+   page.wait_for_timeout(80)
+   nav=page.locator('.settings-nav-item')
+   assert nav.count()==6,('settings categories disappeared',width,nav.count())
+   m=page.evaluate("""() => ({viewport:innerWidth,body:document.documentElement.scrollWidth,settings:document.querySelector('.settings-side').getBoundingClientRect().width})""")
+   assert m['body']<=m['viewport']+1,('settings overflow',width,m)
+   if width<=780:
+    assert page.locator('#mobileNav').is_visible()
+    bb=[(b['x'],b['width']) for b in (nav.nth(i).bounding_box() for i in range(6))]
+    assert max(x+w for x,w in bb) <= width+1,('settings hidden',width,bb)
+   checks.append(('settings',m))
+   if width in (320,390,1366):page.screenshot(path=str(ROOT/f'product/design/screenshots/settings_{width}.png'),full_page=False)
+   page.evaluate("document.querySelector('[data-nav=\"marketing\"]').click()")
+   page.wait_for_timeout(80)
+   m=page.evaluate("""() => ({viewport:innerWidth,body:document.documentElement.scrollWidth})""")
+   assert m['body']<=m['viewport']+1,('marketing overflow',width,m)
+   checks.append(('marketing',m))
+   if width in (390,1366):page.screenshot(path=str(ROOT/f'product/design/screenshots/marketing_{width}.png'),full_page=False)
+  page.set_viewport_size({'width':390,'height':800})
+  page.locator('#mobileNav [data-mobile-more]').click()
+  assert page.locator('#modalRoot [data-nav=\"settings\"]').count()==1
+  assert page.locator('#modalRoot [data-more-logout]').count()==1
+  page.locator('#modalRoot [data-nav=\"settings\"]').click()
+  assert page.get_by_role('heading',name='설정',exact=True).count()>=1
+  assert not errors,errors
+  print('ADAPTIVE_UX_OK',checks)
+  browser.close()
+finally:
+ pass

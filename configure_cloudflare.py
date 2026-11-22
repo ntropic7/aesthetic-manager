@@ -13,7 +13,7 @@ if not key.startswith('sb_publishable_') or len(key) < 20 or any(x in key.lower(
     raise SystemExit('오류: secret/service_role가 아닌 Publishable key를 입력해 주세요.')
 config = ("window.ONGEOL_CONFIG = Object.freeze({\n"
           "  apiMode: 'supabase',\n"
-
+          
           f"  supabaseUrl: '{url}',\n"
           f"  supabasePublishableKey: '{key}'\n"
           "});\n")

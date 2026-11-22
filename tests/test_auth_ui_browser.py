@@ -18,8 +18,8 @@ window.fetch=async function(url,opts={}){
 """
 domain=(ROOT/'web/domain.js').read_text().replace('export const ','const ').replace('export function ','function ')
 sync=(ROOT/'web/sync.js').read_text().replace('export const ','const ').replace('export function ','function ').replace('export class ','class ')
-app=(ROOT/'web/app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
-code='\n'.join(['(function(){',domain,'window.bookingConflict=bookingConflict;})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
+app=(ROOT/'web/app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { bookingConflict, validateSlot, validateShopState } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
+code='\n'.join(['(function(){',domain,'Object.assign(window,{bookingConflict,validateSlot,validateShopState});})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     errors=[]

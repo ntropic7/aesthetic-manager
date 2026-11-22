@@ -1,0 +1,12 @@
+{
+  "schema_version": "0.1",
+  "status": "design_only_not_executed",
+  "skill_id": "revisit_after_service",
+  "audience": "appointment_based_small_business",
+  "required_context": ["shop.business_type", "shop.strengths", "customer.last_visit", "customer.marketing_consent"],
+  "eligibility": ["marketing_consent_or_applicable_legal_basis", "no_sensitive_health_targeting"],
+  "evidence": ["last_visit_date", "confirmed_customer_preference"],
+  "output": ["audience_count", "message_draft", "review_checklist", "measurement_plan"],
+  "human_approval_required": true,
+  "never": ["invent_reviews", "invent_results", "guarantee_medical_effect", "auto_send_without_approval"]
+}

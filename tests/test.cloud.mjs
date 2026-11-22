@@ -94,3 +94,18 @@ test('join requires a pending request, and only manager approval connects an exi
  await r.reassignStaff('staff-1','staff-2');await r.deleteStaff('staff-2');
  await assert.rejects(()=>r.joinShop('fake'),/관리자 승인/);
 });
+
+test('save status is confirmed only after server acknowledgement', async()=>{
+ const statuses=[];const errors=[];const r=new RemoteState(m=>errors.push(m),s=>statuses.push(s));
+ await r.login('u@test.example','pw');r.shopId='11111111-1111-4111-8111-111111111111';r.role='owner';r.revision=revision;
+ assert.equal(r.write({customers:[],reservations:[]}),true);
+ assert.equal(statuses[0],'saving');
+ while(r.running)await new Promise(res=>setTimeout(res,5));
+ assert.equal(statuses.at(-1),'saved');
+ revision +=1;
+ r.write({customers:[],reservations:[]});
+ while(r.running)await new Promise(res=>setTimeout(res,5));
+ assert.equal(statuses.at(-1),'failed');assert.equal(r.failed,true);
+ assert.equal(r.write({customers:[],reservations:[]}),false);
+ assert.ok(errors.some(x=>x.includes('다른 기기')));
+});

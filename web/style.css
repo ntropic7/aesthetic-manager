@@ -230,3 +230,218 @@
 @media(max-width:780px){.settings-shell{display:block}.settings-side{position:static;display:flex;overflow-x:auto;gap:5px;margin-bottom:13px;padding:7px;scrollbar-width:thin}.settings-nav-item{width:auto;min-width:max-content;padding:10px 12px}.settings-nav-copy small,.settings-nav-chevron{display:none}.settings-nav-icon{width:23px;height:23px}.settings-main{padding:19px 15px;min-height:400px}.settings-summary-grid{grid-template-columns:1fr 1fr}.settings-summary:first-child{grid-column:1/-1}.settings-content-head{align-items:flex-start}.settings-content-head .btn{margin-left:auto}.settings-entity{flex-wrap:wrap}.settings-entity-actions{width:100%;justify-content:flex-end;padding-left:55px}.settings-nav-copy strong{font-size:12px}}
 
 .settings-inline-link{padding:0;border:0;background:transparent;color:#1b7654;font-size:11px;font-weight:800;text-decoration:underline;cursor:pointer}
+
+/* v1.4 mobile discovery, appointment brief and contextual growth playbook */
+#mobileSettingsShortcut{display:none;border:1px solid #d8e5dc;background:#fff;color:#306e56;border-radius:10px;min-width:37px;height:35px;font-size:20px;align-items:center;justify-content:center}
+.mobile-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.mobile-more-link{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid #dce8e0;border-radius:13px;background:#fbfdfa;padding:17px 14px;cursor:pointer;text-align:left;color:#275a48;font:inherit}
+.mobile-more-link span{font-size:23px}.mobile-more-link small{color:#718b7d}
+.today-res-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:end}
+.brief-head{margin:4px 0 16px}.brief-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.brief-cell{border:1px solid #e1ece5;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}.brief-cell small{color:#7d8f84}.brief-cell span{font-size:12px;color:#688172}.brief-section{padding:13px 0;border-bottom:1px solid #e7eee9}.brief-section h3{font-size:13px;margin:0 0 7px}.brief-section p{line-height:1.6;margin:0;font-size:13px;white-space:pre-wrap}.brief-footer{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-top:15px}
+.chart-upload-panel{border:1px dashed #9ebfae;background:#f8fbf8;border-radius:12px;padding:15px;display:grid;gap:10px;margin:14px 0}.chart-upload-panel label{font-size:12px;font-weight:700;color:#326450}
+.playbook-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px}.playbook-card{border:1px solid #dfebe2;padding:15px;border-radius:12px;margin-bottom:12px}.playbook-card h3{margin:0 0 6px}.playbook-card p{font-size:12px;line-height:1.6}.playbook-evidence{background:#f3f8f4;border-radius:9px;padding:11px;font-size:12px;color:#416c54}
+@media(max-width:980px){.playbook-grid{grid-template-columns:1fr}}
+@media(max-width:780px){#mobileSettingsShortcut{display:inline-flex}.mobile-nav{justify-content:space-around}.mobile-nav button{min-width:0;flex:1}.brief-grid{grid-template-columns:1fr}.brief-footer{flex-direction:column;align-items:stretch}.today-res-actions{justify-content:start}.mobile-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v1.5 production-facing UX system — adaptive layout, legibility, and task hierarchy */
+:root{
+  --bg:#f7f9f7;--surface:#fff;--ink:#1f3431;--muted:#61736d;
+  --line:#e2e9e4;--green:#216e59;--deep:#184739;
+  --green-soft:#e9f3ec;--shadow:0 3px 14px rgba(26,64,45,.035);
+}
+body{line-height:1.55;-webkit-text-size-adjust:100%;}
+button,a,input,select,textarea{touch-action:manipulation;}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid #70ae8e;outline-offset:2px;
+}
+:where(.panel,.info,.module,.stat,.settings-main,.settings-side){box-shadow:var(--shadow);}
+:where(.panel,.settings-main,.settings-side,.reservation,.settings-entity,.settings-content-head,.playbook-card,.minirow,.more-account){min-width:0;}
+.pagehead{align-items:center;margin-bottom:18px;}
+.pagehead-title{min-width:0;flex:1;}
+.pagehead h1{font-size:clamp(22px,2.2vw,29px);line-height:1.24;overflow-wrap:anywhere;}
+.pagehead .subtle{max-width:72ch;}
+.pagehead-actions{display:flex;align-items:center;flex-shrink:0;gap:8px;}
+.pagehead-actions>.btn{min-height:42px;}
+.content{padding-top:25px;}
+.stat{padding:17px 18px;}
+.stat .caption{font-size:12px;font-weight:600;}
+.stat .value{font-size:clamp(23px,2.4vw,29px);}
+.stat .hint:empty{display:none;}
+.stat .hint{margin-top:8px;}
+.panel{padding:20px;}
+.panelhead{flex-wrap:wrap;}
+.panelhead .btn{min-height:38px;}
+.reservation{grid-template-columns:64px minmax(0,1fr) auto;}
+.reservation-person,.rmeta,.rname{min-width:0;}
+.reservation .rmeta{overflow-wrap:anywhere;}
+.today-res-actions{flex-wrap:nowrap;align-items:center;justify-content:flex-end;}
+.today-res-actions>.btn{min-height:38px;padding:8px 12px;}
+.minirow .grow{min-width:0;}
+.minirow .grow span{display:block;line-height:1.45;}
+.minirow>.btn{flex-shrink:0;min-height:37px;}
+.integration-note{margin:0 0 16px;background:#f4f8f5;border:1px solid #e2ebe4;color:#4c6758;border-radius:12px;padding:10px 13px;font-size:12px;line-height:1.5;}
+.topbar-brand{color:#49645a;font-weight:650;}
+.breadcrumb-divider{color:#b8c7be;margin:0 7px;}
+.topaction-icon{display:none;}
+.topbar #mobileSettingsShortcut{flex:none;}
+.settings-kicker:empty{display:none;}
+.settings-content-head{margin-bottom:18px;}
+.settings-content-head h2{margin-top:0;font-size:20px;}
+.settings-entity-actions{flex-shrink:0;}
+.settings-entity .settings-entity-body strong{line-height:1.35;}
+.settings-help{margin-top:15px;}
+.settings-help p{font-size:12px;}
+.settings-disclosure summary{min-height:44px;}
+.settings-side{top:16px;}
+.settings-nav-item{min-height:48px;}
+.mobile-more-link{position:relative;flex-direction:row;align-items:center;padding:15px;min-height:68px;gap:12px;}
+.mobile-more-link>span:first-child{font-size:22px;flex:0 0 28px;text-align:center;}
+.mobile-more-link strong{font-size:14px;line-height:1.3;}
+.mobile-more-link .more-chevron{font-size:22px;margin-left:auto;color:#87a397;}
+.more-heading h2{margin:0 0 4px;font-size:22px;}
+.more-account{border-top:1px solid var(--line);margin-top:18px;padding-top:15px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
+.more-account>span{margin-right:auto;font-size:12px;color:var(--muted);}
+.more-account .btn{min-height:39px;}
+.playbook-card{margin-bottom:10px;}
+.playbook-card p{font-size:13px;}
+.playbook-card .btn{min-height:41px;}
+.chart-upload-panel label{font-size:13px;}
+.brief-grid b{font-size:15px;}
+.brief-section h3{font-size:14px;}
+.brief-footer .btn{min-height:44px;}
+/* Make all control labels readable without shrinking critical content. */
+:where(.btn,.status,.chip,.settings-nav-copy strong,.tabstrip button,.view-switch button){word-break:keep-all;}
+:where(.rmeta,.fineprint,.settings-help p,.subtle,.footnote){overflow-wrap:break-word;}
+:where(.tabstrip,.custtabs,.filters,.view-switch){scrollbar-width:thin;}
+/* Calendar remains an intentionally scrollable interaction surface. */
+.timetable-scroll{overscroll-behavior:contain;}
+.schedule-toolbar,.schedule-controls,.schedule-dates,.zoomline{min-width:0;}
+/* Tablet & laptop intermediate widths */
+@media(min-width:781px) and (max-width:1160px){
+  .app{grid-template-columns:194px minmax(0,1fr);}
+  .sidebar{width:auto;padding:20px 11px;}
+  .brand{padding:6px 8px 22px;}
+  .brand b{font-size:18px;}
+  .topbar{padding:0 20px;}
+  .content{padding:22px 20px 64px;}
+  .layout2{grid-template-columns:minmax(0,1fr);}
+  .today-res-actions{flex-wrap:wrap;}
+  .pagehead{align-items:flex-start;}
+  .pagehead-actions{margin-top:3px;}
+}
+/* Handsets: preserve content width; use vertical task hierarchy */
+@media(max-width:780px){
+  body{font-size:14px;}
+  .topbar{height:58px;gap:8px;padding:0 12px;}
+  .topbar .crumb{font-size:14px;font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .topbar-brand,.breadcrumb-divider{display:none;}
+  .topbar .crumb strong{color:var(--ink);}
+  .topactions{flex:none;gap:7px;}
+  #mobileSettingsShortcut{min-width:44px!important;height:44px!important;font-size:19px;}
+  #remoteRefresh{width:44px;height:44px;min-width:44px;padding:0!important;font-size:21px!important;}
+  #remoteRefresh .topaction-label{display:none;}
+  #remoteLogout{display:none!important;} /* available from 'More' */
+  .content{padding:18px 12px calc(98px + env(safe-area-inset-bottom));max-width:100%;}
+  .pagehead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:15px;}
+  .pagehead h1{font-size:23px;line-height:1.2;margin:0 0 3px;letter-spacing:-.7px;}
+  .pagehead .subtle{font-size:12px;line-height:1.45;}
+  .pagehead-actions{align-self:center;}
+  .pagehead-actions>.btn{padding:10px 12px;font-size:12px;min-height:42px;}
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:13px;}
+  .stat{padding:12px 14px;border-radius:13px;}
+  .stat .caption{margin-bottom:7px;font-size:12px;}
+  .stat .value{font-size:25px;}
+  .stat .hint{font-size:11px;}
+  .layout2{display:block;}
+  .layout2>.panel,.dashboard-aside .panel{margin-bottom:13px;}
+  .panel{padding:15px 14px;border-radius:13px;}
+  .panelhead{margin-bottom:11px;gap:8px;}
+  .panelhead h2{font-size:16px;}
+  .reservation{grid-template-columns:54px minmax(0,1fr);grid-template-areas:'time person' 'actions actions';gap:6px 9px;padding:13px 0;}
+  .reservation>.rtime{grid-area:time;align-self:start;font-size:14px;}
+  .reservation-person{grid-area:person;}
+  .reservation .rname{line-height:1.55;font-size:14px;}
+  .reservation .rmeta{font-size:12px;line-height:1.45;}
+  .today-res-actions{grid-area:actions;justify-content:flex-end;margin-top:1px;gap:6px;}
+  .today-res-actions>.btn{min-height:40px;min-width:94px;font-size:12px;}
+  .minirow{gap:9px;}
+  .minirow>.btn{min-width:51px;min-height:40px;}
+  .settings-shell{display:block;margin-top:9px;}
+  .settings-side{display:flex;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;gap:6px;}
+  .settings-nav-item{scroll-snap-align:start;min-height:43px;}
+  .settings-main{padding:17px 13px;min-height:0;}
+  .settings-content-head{gap:10px;margin-bottom:16px;}
+  .settings-content-head h2{font-size:18px;}
+  .settings-content-head .btn{min-height:41px;}
+  .settings-entity{padding:13px 2px;}
+  .settings-entity-actions{padding-left:0;}
+  .settings-nav-copy strong{font-size:13px;}
+  .tabstrip,.custtabs{max-width:100%;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;}
+  .tabstrip button,.custtabs button{flex:0 0 auto;min-height:43px;}
+  .schedule-toolbar,.schedule-controls,.zoomline{gap:8px;}
+  .schedule-dates{flex-wrap:wrap;}
+  .schedule-dates strong{flex:1 1 100px;min-width:0;}
+  .zoomline{flex-wrap:wrap;}
+  .zoomline .btn{min-height:40px;}
+  .mobile-nav{box-shadow:0 -3px 14px rgba(23,64,49,.05);padding:6px 5px max(9px,env(safe-area-inset-bottom));min-height:67px;}
+  .mobile-nav button{font-size:11px;gap:2px;min-height:49px;padding:4px 1px;line-height:1.25;white-space:nowrap;}
+  .mobile-nav button span{font-size:21px;line-height:1.2;}
+  .mobile-nav button.active{color:var(--deep);}
+  .mobile-more-grid{grid-template-columns:1fr;gap:7px;}
+  .mobile-more-link{padding:11px 12px;min-height:58px;}
+  .mobile-more-link strong{font-size:14px;}
+  .brief-grid{grid-template-columns:1fr;}
+  .brief-footer{flex-direction:column;align-items:stretch;}
+  .c360-actions{display:flex;flex-wrap:wrap;gap:6px;}
+  .c360-actions .btn{flex:1 1 auto;min-height:42px;}
+  .ai-pane-footer{gap:9px;}
+  .ai-pane-footer .btn{min-height:44px;white-space:normal;}
+}
+@media(max-width:360px){
+  .content{padding-left:10px;padding-right:10px;}
+  .pagehead{grid-template-columns:1fr;}
+  .pagehead-actions{width:100%;}
+  .pagehead-actions .btn{width:100%;}
+  .mobile-nav button{font-size:10px;}
+  .mobile-nav button span{font-size:19px;}
+  .settings-main{padding:13px 11px;}
+  .settings-summary-grid{gap:7px;}
+  .settings-summary{padding:10px 9px;}
+  .settings-summary b{font-size:14px;}
+  .info-grid,.cards3{grid-template-columns:1fr;}
+  .schedule-toolbar .filter-inline{flex:1 1 100%;}
+  .mobile-more-grid{grid-template-columns:1fr;}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
+}
+/* All settings destinations remain discoverable on compact phones. */
+@media(max-width:780px){
+ .settings-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;scroll-snap-type:none;gap:6px;padding:7px;}
+ .settings-nav-item{min-width:0;width:100%;padding:9px 8px;gap:6px;min-height:45px;}
+ .settings-nav-icon{width:23px;height:23px;font-size:15px;}
+ .settings-nav-copy strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ .settings-nav-copy small,.settings-nav-chevron{display:none;}
+}
+/* Secondary tabs: show every destination on phones instead of a clipped last item. */
+@media(max-width:780px){
+ .tabstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;flex-wrap:initial;padding:0;}
+ .tabstrip button{min-height:43px;min-width:0;width:100%;font-size:12px;padding:9px 5px;white-space:normal;line-height:1.3;word-break:keep-all;}
+}
+/* Native hidden state should win over component display declarations. */
+[hidden]{display:none!important;}
+
+/* v1.6 audit usability: actionable chips and narrow devices */
+.setting-chip-action{cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);font:inherit}
+.setting-chip-action:hover{border-color:#8fb8a2;background:#e7f2e9}
+.setting-chip-action:focus-visible{outline:3px solid #79baa0;outline-offset:2px}
+@media (max-width:780px){.setting-chip-action{min-height:42px;padding:8px 12px}.btn.small{min-height:40px}.settings-chip-list{display:flex;flex-wrap:wrap;gap:8px}}
+@media (max-width:360px){.pagehead h1{font-size:24px}.status,.sectiontag{max-width:100%;overflow-wrap:anywhere}.detail-actions{gap:8px}.detail-actions .btn{min-width:0}}
+
+/* Notifications must never block the next operation. */
+#toastRoot,.toast{pointer-events:none}
+
+/* v1.7: persistent, accessible server save feedback */
+#saveStatus[data-state="saving"]{background:#fff4d3;color:#66500d;border-color:#e9d28c}
+#saveStatus[data-state="saved"]{background:#e5f4eb;color:#1c5c42;border-color:#b5d9c1}
+#saveStatus[data-state="failed"]{background:#fff0ec;color:#9b3322;border-color:#efb9ae;font-weight:700}

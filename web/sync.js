@@ -20,7 +20,7 @@ export function withAccountRoles(profiles, members) {
   }));
 }
 export class RemoteState {
-  constructor(onError){this.onError=onError;this.session=null;this.shopId=null;this.role=null;this.shopName='';this.revision=0;this.staff=[];this.positions=[];this.privacy={};this.joinRequests=[];this.connectionCode="";this.pending=null;this.running=false;this.failed=false;this.refreshing=null;this.dirty=false;
+  constructor(onError,onStatus=()=>{}){this.onError=onError;this.onStatus=onStatus;this.session=null;this.shopId=null;this.role=null;this.shopName='';this.revision=0;this.staff=[];this.positions=[];this.privacy={};this.joinRequests=[];this.connectionCode="";this.pending=null;this.running=false;this.failed=false;this.refreshing=null;this.dirty=false;
     try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s?.access_token&&s?.refresh_token)this.session=s}catch{}}
   get token(){return this.session?.access_token||''}
   get base(){return (conf().supabaseUrl||'').replace(/\/$/,'')}
@@ -51,7 +51,7 @@ export class RemoteState {
   }
   async ensureSession(){if(!this.session)return null;if((this.session.expires_at||0)*1000<Date.now()+120000)await this.refresh();return this.session;}
   async restore(){if(!this.session)return false;try{await this.ensureSession();const u=await this.raw('/auth/v1/user');if(u?.id){this.session.user=u;this.storeSession(this.session);return true}}catch{this.storeSession(null)}return false;}
-  async logout(){try{if(this.session)await this.raw('/auth/v1/logout',{method:'POST'});}catch{}this.storeSession(null);this.shopId=null;this.revision=0;this.staff=[];this.positions=[];this.joinRequests=[];this.connectionCode="";this.pending=null;this.failed=false;}
+  async logout(){try{if(this.session)await this.raw('/auth/v1/logout',{method:'POST'});}catch{}this.storeSession(null);this.shopId=null;this.revision=0;this.staff=[];this.positions=[];this.joinRequests=[];this.connectionCode="";this.pending=null;this.failed=false;this.dirty=false;this.onStatus('idle');}
   async rpc(name,parameters){await this.ensureSession();return this.raw('/rest/v1/rpc/'+name,{method:'POST',payload:parameters});}
   async membership(){await this.ensureSession();const r=await this.raw('/rest/v1/shop_members?select=shop_id,role&user_id=eq.'+enc(this.user?.id||'')+'&limit=1');
     const m=r?.[0];if(m){this.shopId=m.shop_id;this.role=m.role;return m}return null;
@@ -145,15 +145,19 @@ export class RemoteState {
     await this.hydratePhotos(data);return data;
   }
   sanitized(state){const result=deepCopy(state);if(Array.isArray(result.photos))result.photos=result.photos.map(({dataUrl,...rest})=>rest);return result;}
-  write(state){if(this.failed||!this.shopId)return;this.pending=this.sanitized(state);this.dirty=true;if(!this.running)void this.flush();}
+  write(state){
+    if(this.failed || !this.shopId) return false;
+    this.pending=this.sanitized(state);this.dirty=true;this.onStatus('saving');
+    if(!this.running)void this.flush();return true;
+  }
   async flush(){if(this.running)return;this.running=true;
     while(this.pending&&!this.failed){const next=this.pending;this.pending=null;
       try{const r=await this.rpc('ongeol_save_state',{p_shop:this.shopId,p_expected_revision:this.revision,p_data:next});this.revision=Number(r);}
-      catch(e){this.failed=true;this.pending=next;
+      catch(e){this.failed=true;this.pending=next;this.onStatus('failed');
         this.onError(e.status===409||/stale_revision/i.test(e.message)?'다른 기기에서 매장 데이터가 변경됐어. 이 기기의 미저장 수정사항은 서버에 반영되지 않았어. 다른 기기 작업을 확인한 뒤 새로고침해야 해.':'서버 저장 실패: '+e.message);
       }
     }
-    this.running=false;this.dirty=!!this.pending;
+    this.running=false;this.dirty=!!this.pending; if(!this.failed)this.onStatus('saved');
   }
   async uploadPhoto(cid,blob){if(!this.shopId)throw new ApiFailure('매장 선택이 필요합니다.');if(blob.size>3*1024*1024)throw new ApiFailure('사진은 3MB 이하로 압축해서 저장하세요.');
     const p=this.shopId+'/'+String(cid).replace(/[^A-Za-z0-9_-]/g,'')+'/'+crypto.randomUUID()+'.jpg';

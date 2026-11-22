@@ -51,8 +51,8 @@ try:
   page.evaluate("window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false};")
   domain=(ROOT/'web'/'domain.js').read_text().replace('export const ','const ').replace('export function ','function ')
   sync=(ROOT/'web'/'sync.js').read_text().replace('export const ','const ').replace('export function ','function ').replace('export class ','class ')
-  app=(ROOT/'web'/'app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
-  code='\n'.join(['(function(){',domain,'window.bookingConflict=bookingConflict;})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
+  app=(ROOT/'web'/'app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { bookingConflict, validateSlot, validateShopState } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
+  code='\n'.join(['(function(){',domain,'Object.assign(window,{bookingConflict,validateSlot,validateShopState});})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
   page.evaluate((ROOT/'tests'/'mock_fetch.js').read_text())
   page.add_script_tag(content=code)
   assert page.get_by_text('온결 매니저',exact=False).count() >= 1

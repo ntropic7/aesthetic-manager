@@ -1,3 +1,17 @@
+# 온결 매니저 v1.7 (2026-10-27)
+
+전체 검수: [`docs/qa/FULL_AUDIT_V17_KO.md`](docs/qa/FULL_AUDIT_V17_KO.md) · 배포: [`docs/RELEASE_V17_KO.md`](docs/RELEASE_V17_KO.md) · 데이터 보호 SQL: [`supabase/migrations/006_state_integrity_guard.sql`](supabase/migrations/006_state_integrity_guard.sql)
+
+> v1.7의 Supabase SQL 006은 코드에 포함됐으나 **실제 Supabase DB 미실행/미검증**입니다. 스테이징 시험 후 적용하고, 실고객 운영은 출시 차단 요건 해결 전에는 하지 마세요.
+
+> **v1.6 QA 릴리스:** 검증 문서 [`docs/qa/RELEASE_QA_V16_KO.md`](docs/qa/RELEASE_QA_V16_KO.md), Git 배포 [`docs/RELEASE_V16_KO.md`](docs/RELEASE_V16_KO.md), 경쟁제품 비교 [`product/research/COMPETITOR_WORKFLOW_AUDIT_V16_KO.md`](product/research/COMPETITOR_WORKFLOW_AUDIT_V16_KO.md)
+
+> **제품 UX·리서치 의사결정:** [`product/README.md`](product/README.md) 에 소스와 함께 보관합니다.
+
+# 온결 매니저 v1.4
+
+이번 모바일 메뉴·방문 브리핑·수기 상담 차트·마케팅 플레이북 업데이트는 [v1.4 배포 가이드](docs/RELEASE_V14_KO.md), [경쟁제품 조사·제품 전략](docs/COMPETITOR_PRODUCT_STRATEGY_V14_KO.md)을 먼저 참고하세요.
+
 # 온결 매니저 v1.3 — 설정 UX 간소화
 
 [설정 업데이트/배포 가이드](docs/SETTINGS_UX_V13.md) · [경쟁서비스 UX·차별화 리서치](docs/COMPETITOR_UX_DIFFERENTIATION_V13.md)

@@ -1,5 +1,7 @@
 window.__cloud={privacyAccount:[],privacyShop:[],privacyEvidence:[],member:false,rev:0,staff:[],positions:[],shop:'e6ab12ff-ffff-4f48-a98a-ccbca2d55ab4',data:{customers:[],reservations:[],consultations:[],followups:[],audits:[],photos:[],waitlist:[],inventory:[],treatments:[],membershipUsages:[],payments:[],messageDrafts:[],staffShifts:[],intakeForms:[],consents:[],campaigns:[],snapshots:[],messageQueue:[],hygieneTasks:[],shopTasks:[],staffNames:[],rooms:['공간 A'],services:[],weekSeeded:true,shopConfig:{name:'테스트 스튜디오',parkingMinutes:120,cancelHours:24,commissions:[]}}};
+const nativeFetchForDataURL=window.fetch.bind(window);
 window.fetch=async(url,opts={})=>{
+ if(String(url).startsWith('data:'))return nativeFetchForDataURL(url,opts);
  const path=String(url);const b=opts.body&&typeof opts.body==='string'?JSON.parse(opts.body):{};
  const db=window.__cloud;let data,st=200;
  if(path.includes('/auth/v1/token?grant_type=password'))data={access_token:'test-token',refresh_token:'test-refresh',expires_in:3600,user:{id:'bb0ac294-cccc-4f48-955a-908bd270cee2',email:'test@example.com'}};
