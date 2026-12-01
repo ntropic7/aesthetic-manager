@@ -1,4 +1,5 @@
 """Browser smoke test with a fake Supabase endpoint; does not test the real hosted service."""
+import os
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -10,7 +11,7 @@ SUID='bb0ac294-cccc-4f48-955a-908bd270cee2'; SHOP='e6ab12ff-ffff-4f48-a98a-ccbca
 errors=[]
 try:
  with sync_playwright() as p:
-  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
   def setup(page):
    page.on('pageerror',lambda e:errors.append(str(e)))
    def config(route):route.fulfill(status=200,content_type='application/javascript',body="window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false};")
