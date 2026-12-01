@@ -1146,8 +1146,8 @@ BEGIN
       ON a.idx < b.idx
     WHERE NOT COALESCE((a.r->>'archived')::boolean,false)
       AND NOT COALESCE((b.r->>'archived')::boolean,false)
-      AND a.COALESCE(r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
-      AND b.COALESCE(r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
+      AND COALESCE(a.r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
+      AND COALESCE(b.r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
       AND a.r->>'date' = b.r->>'date'
       AND ((a.r->>'staff'=b.r->>'staff') OR (a.r->>'room'=b.r->>'room'))
       AND (left(a.r->>'time',2)::int*60+right(a.r->>'time',2)::int) <

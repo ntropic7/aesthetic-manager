@@ -37,4 +37,8 @@ test('server-side SQL includes write guards without weakening RLS',async()=>{
   assert.match(sql,/invalid_membership_balance/);
   assert.match(sql,/invalid_payment_amount/);
   assert.doesNotMatch(sql,/DISABLE ROW LEVEL SECURITY/i);
+  // Regression: `a.COALESCE(r->>'status','')` parses as a call to a function in schema "a".
+  // CREATE succeeds, but every save then fails at runtime. Use COALESCE(a.r->>...) instead.
+  const install=readFileSync(new URL('../supabase/INSTALL_NEW_PROJECT.sql',import.meta.url),'utf8');
+  for(const text of [sql,install])assert.doesNotMatch(text,/\b[a-z]\.COALESCE\(/i);
 });

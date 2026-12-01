@@ -1,4 +1,7 @@
 -- v1.7 defense-in-depth. Run once after 001-005. All logic here is server-side.
+-- STATUS 2026-12-02: NOT applied to production. The alias-qualified COALESCE typo was fixed: it
+-- installed cleanly but made every save fail at runtime. The planned normalized tables
+-- will replace this whole-JSON check, so apply it only after testing in a staging project.
 -- Not a substitute for normalized booking/membership tables and scoped RLS.
 -- Before applying to a database with real records, run in staging and inspect any rejected legacy rows.
 
@@ -49,8 +52,8 @@ BEGIN
       ON a.idx < b.idx
     WHERE NOT COALESCE((a.r->>'archived')::boolean,false)
       AND NOT COALESCE((b.r->>'archived')::boolean,false)
-      AND a.COALESCE(r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
-      AND b.COALESCE(r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
+      AND COALESCE(a.r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
+      AND COALESCE(b.r->>'status','') NOT IN ('NO_SHOW','CANCELLED')
       AND a.r->>'date' = b.r->>'date'
       AND ((a.r->>'staff'=b.r->>'staff') OR (a.r->>'room'=b.r->>'room'))
       AND (left(a.r->>'time',2)::int*60+right(a.r->>'time',2)::int) <
