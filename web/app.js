@@ -9,7 +9,7 @@ const remote = new RemoteState((message)=>{
 },(status)=>{
   const node=document.getElementById('saveStatus');if(!node)return;
   node.dataset.state=status;
-  const msg={saving:'● 저장 중',saved:'✓ 서버 저장됨',failed:'! 저장 실패',idle:'● 연결됨'};
+  const msg={saving:'● 저장 중',saved:'✓ 서버 저장됨',retrying:'● 연결 재시도 중',failed:'! 저장 실패',idle:'● 연결됨'};
   node.textContent=msg[status]||'● 연결됨';
 });
 const TODAY = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -75,6 +75,20 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){toast('저장공간이 제한된 환경입니다.');return false}
 }
 function toast(msg){$('#toastRoot').innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$('#toastRoot').innerHTML='',2900)}
+// Supabase Auth answers in English; show owners a Korean sentence that says what to do next.
+function authErrorText(e,action=''){
+  const code=String(e?.code||''),msg=String(e?.message||''),both=code+' '+msg;
+  if(e?.status===0||code==='network')return '인터넷 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.';
+  if(code==='invalid_credentials'||/invalid login credentials/i.test(msg))return '이메일 또는 비밀번호가 맞지 않아요. 비밀번호가 기억나지 않으면 ‘비밀번호를 잊으셨나요?’를 눌러 주세요.';
+  if(code==='email_not_confirmed'||/email not confirmed/i.test(msg))return '이메일 인증이 아직 끝나지 않았어요. 메일함의 인증 링크를 눌러 주세요.';
+  if(code==='user_already_exists'||/already (been )?registered/i.test(msg))return '이미 가입된 이메일이에요. 로그인하거나 비밀번호 찾기를 이용해 주세요.';
+  if(code==='email_address_not_authorized'||/address not authorized|not authorized/i.test(msg))return '지금은 이 이메일 주소로 메일을 보낼 수 없어요. 서비스 관리자에게 문의해 주세요.';
+  if(e?.status===429||/rate.?limit|only request this after|too many/i.test(both))return '요청이 너무 잦아요. 1~2분 뒤에 다시 시도해 주세요.';
+  if(code==='weak_password'||/password should|at least \d+ characters/i.test(msg))return '비밀번호는 8자 이상으로 정해 주세요.';
+  if(code==='same_password'||/should be different/i.test(msg))return '이전과 다른 비밀번호를 입력해 주세요.';
+  if(code==='otp_expired'||/expired|invalid or has expired/i.test(msg))return '링크가 만료됐거나 이미 사용됐어요. 처음부터 다시 요청해 주세요.';
+  return (action?action+' 실패: ':'')+msg;
+}
 const customer=id=>state.customers.find(c=>c.id===id);
 const staffLabel = name => {const member=remote.staff?.find(x=>x.name===name);const position=remote.positions?.find(p=>p.id===member?.position_id)?.name||member?.title||'';return position?`${name} · ${position}`:name;};
 function button(label,action,extra=''){return `<button type="button" class="btn ${extra}" data-act="${action}">${label}</button>`}
@@ -935,12 +949,14 @@ async function enterRemote(){
           <p class="auth-field-hint">보안을 위해 8자 이상으로 설정해 주세요.</p>`:''}
         <p class="auth-inline-error" id="authMessage" role="alert" aria-live="polite"></p>
         <button class="btn primary auth-main-button" type="submit">${signup?'가입하고 인증 메일 받기':'로그인'}</button>
+        ${signup?'':`<div class="auth-forgot-row"><button class="auth-link-button" id="forgotPassword" type="button">비밀번호를 잊으셨나요?</button></div>`}
       </form>
       <div class="auth-mode-switch">${signup?'이미 계정이 있으신가요?':'온결 매니저가 처음이신가요?'}
         <button class="auth-link-button" id="toggleAuth" type="button">${signup?'로그인으로 돌아가기':'새 계정 만들기 →'}</button></div>
       ${signup?`<p class="auth-footer-note">이메일 인증 후 서비스 이용약관과 개인정보 처리방침을 확인하게 됩니다.</p>`:''}
     </div>`;
     shell.querySelector('#toggleAuth').onclick=()=>authForm(signup?'login':'signup',shell.querySelector('#authEmail')?.value||'');
+    shell.querySelector('#forgotPassword')?.addEventListener('click',()=>forgotPasswordForm(shell.querySelector('#authEmail')?.value||''));
     shell.querySelector('#authForm').addEventListener('submit',async e=>{
       e.preventDefault();const b=e.submitter;const email=shell.querySelector('#authEmail').value.trim();const pass=shell.querySelector('#authPassword').value;
       if(signup&&pass!==shell.querySelector('#authPasswordConfirm').value){displayMessage('비밀번호와 비밀번호 확인이 일치하지 않습니다.',true);shell.querySelector('#authPasswordConfirm').focus();return;}
@@ -953,7 +969,7 @@ async function enterRemote(){
         await afterAuth();
       }catch(ex){
         if(!signup&&/email not confirmed|email_not_confirmed/i.test(String(ex.message))){emailConfirmationPending(email,true);return;}
-        displayMessage((signup?'회원가입':'로그인')+' 실패: '+ex.message,true);
+        displayMessage(authErrorText(ex,signup?'회원가입':'로그인'),true);
       }finally{if(b.isConnected){b.disabled=false;b.textContent=signup?'가입하고 인증 메일 받기':'로그인';}}
     });
   }
@@ -986,6 +1002,76 @@ async function enterRemote(){
       try{await remote.resendSignupEmail(email);resendCooldown=Date.now()+60000;displayMessage('인증 메일을 다시 요청했어요. 받은편지함과 스팸함을 확인해 주세요.');button.textContent='60초 후 다시 보낼 수 있어요';let remaining=60;const cooldownTimer=setInterval(()=>{if(!button.isConnected){clearInterval(cooldownTimer);return;}remaining-=1;if(remaining<=0){clearInterval(cooldownTimer);button.disabled=false;button.textContent='인증 메일 다시 보내기';}else button.textContent=`${remaining}초 후 다시 보낼 수 있어요`;},1000);}
       catch(ex){displayMessage('재발송 실패: '+ex.message,true);button.disabled=false;button.textContent='인증 메일 다시 보내기';}
     };
+  }
+  function forgotPasswordForm(presetEmail=''){
+    shell.innerHTML=`<div class="auth-card wide-auth auth-screen auth-screen-login">
+      ${authBrand()}
+      <div class="auth-mode-badge subtle">비밀번호 찾기</div>
+      <h1 class="auth-heading">비밀번호 재설정</h1>
+      <p class="auth-description">가입한 이메일 주소를 입력하면 새 비밀번호를 정할 수 있는 링크를 보내 드려요.</p>
+      <form id="forgotForm" class="auth-section">
+        <label for="authEmail">이메일 주소</label><input id="authEmail" class="input" type="email" required autocomplete="email" placeholder="name@example.com" value="${esc(presetEmail)}">
+        <p class="auth-inline-error" id="authMessage" role="alert" aria-live="polite"></p>
+        <button class="btn primary auth-main-button" type="submit">재설정 링크 받기</button>
+      </form>
+      <div class="auth-mode-switch"><button class="auth-link-button" id="backToLogin" type="button">로그인으로 돌아가기</button></div>
+    </div>`;
+    shell.querySelector('#backToLogin').onclick=()=>authForm('login',shell.querySelector('#authEmail')?.value||'');
+    shell.querySelector('#forgotForm').addEventListener('submit',async e=>{
+      e.preventDefault();const b=e.submitter;const email=shell.querySelector('#authEmail').value.trim();
+      b.disabled=true;b.textContent='보내는 중…';
+      try{await remote.recoverPassword(email,location.origin+location.pathname);recoverySent(email);}
+      catch(ex){displayMessage(authErrorText(ex,'재설정 메일 요청'),true);}
+      finally{if(b.isConnected){b.disabled=false;b.textContent='재설정 링크 받기';}}
+    });
+  }
+  function recoverySent(email){
+    shell.innerHTML=`<div class="auth-card wide-auth auth-screen auth-screen-pending">
+      ${authBrand()}
+      <div class="auth-success-symbol" aria-hidden="true">✉</div>
+      <div class="auth-mode-badge">메일 확인</div>
+      <h1 class="auth-heading">메일을 확인해 주세요</h1>
+      <p class="auth-description">가입된 이메일이라면 비밀번호 재설정 링크가 도착해요.<br>링크를 누르면 새 비밀번호를 정하는 화면이 열려요.</p>
+      <div class="auth-email-address"><span>보낸 주소</span><strong>${esc(email)}</strong></div>
+      <div class="auth-help">메일이 보이지 않으면 스팸함도 확인해 주세요. 링크는 한 번만 쓸 수 있고, 시간이 지나면 만료돼요.</div>
+      <button class="auth-link-button" id="backToLogin" type="button">로그인으로 돌아가기</button>
+    </div>`;
+    shell.querySelector('#backToLogin').onclick=()=>authForm('login',email);
+  }
+  function newPasswordForm(tokenHash=''){
+    shell.innerHTML=`<div class="auth-card wide-auth auth-screen auth-screen-signup">
+      ${authBrand()}
+      <div class="auth-mode-badge">새 비밀번호</div>
+      <h1 class="auth-heading">새 비밀번호 정하기</h1>
+      <p class="auth-description">앞으로 로그인할 때 쓸 비밀번호를 입력해 주세요. 바꾸고 나면 다른 기기에서는 다시 로그인해야 해요.</p>
+      <form id="newPasswordForm" class="auth-section">
+        <label for="newPassword">새 비밀번호</label><input id="newPassword" class="input" type="password" required minlength="8" autocomplete="new-password" placeholder="8자 이상 입력">
+        <label for="newPasswordConfirm">새 비밀번호 확인</label><input id="newPasswordConfirm" class="input" type="password" required minlength="8" autocomplete="new-password" placeholder="한 번 더 입력">
+        <p class="auth-inline-error" id="authMessage" role="alert" aria-live="polite"></p>
+        <button class="btn primary auth-main-button" type="submit">비밀번호 바꾸기</button>
+      </form>
+    </div>`;
+    shell.querySelector('#newPasswordForm').addEventListener('submit',async e=>{
+      e.preventDefault();const b=e.submitter;const pw=shell.querySelector('#newPassword').value;
+      if(pw!==shell.querySelector('#newPasswordConfirm').value){displayMessage('새 비밀번호와 확인이 일치하지 않아요.',true);shell.querySelector('#newPasswordConfirm').focus();return;}
+      b.disabled=true;b.textContent='바꾸는 중…';
+      try{
+        if(tokenHash&&!remote.session)await remote.verifyRecovery(tokenHash);
+        await remote.updatePassword(pw);
+        await remote.logoutOtherDevices();
+        await afterAuth();toast('비밀번호를 바꿨어요.');
+      }catch(ex){displayMessage(authErrorText(ex,'비밀번호 변경'),true);}
+      finally{if(b.isConnected){b.disabled=false;b.textContent='비밀번호 바꾸기';}}
+    });
+  }
+  function connectionProblem(e){
+    shell.innerHTML=`<div class="auth-card wide-auth auth-screen auth-screen-login">${authBrand()}
+      <h1 class="auth-heading">서버에 연결할 수 없어요</h1>
+      <p class="auth-description">${esc(authErrorText(e))}</p>
+      <div class="auth-help">로그인 정보는 그대로 남아 있어요. 연결되면 다시 시도해 주세요.</div>
+      <button class="btn primary auth-main-button" id="retryCloud">다시 시도</button>
+    </div>`;
+    shell.querySelector('#retryCloud').onclick=()=>location.reload();
   }
   function authEmailVerified(){
     shell.innerHTML=`<div class="auth-card wide-auth auth-screen auth-screen-verified">${authBrand()}
@@ -1079,7 +1165,7 @@ async function enterRemote(){
     selectedCustomer=state.customers[0]?.id||'';activeConsultCid=selectedCustomer;view='today';shell.remove();
     document.querySelector('.brand small').textContent='온결 매니저 · 매장 통합관리';
     document.querySelector('.brand b').textContent=remote.shopName;
-    document.querySelector('.sidebottom').innerHTML='Supabase 서버 저장 · v1.2<br>실제 고객정보 사용 전 개인정보·운영 보안 점검이 필요합니다.';
+    document.querySelector('.sidebottom').innerHTML='Supabase 서버 저장 · v1.8<br>실제 고객정보 사용 전 개인정보·운영 보안 점검이 필요합니다.';
     document.querySelector('.topactions .pill').textContent='● 연결됨';
     const crumb=document.querySelector('.topbar .crumb');if(crumb)crumb.firstChild.textContent=remote.shopName+' ';
     const avatar=document.querySelector('.topactions .avatar');if(avatar){avatar.title=remote.user?.email||remote.user?.phone||'로그인 계정';avatar.textContent=remote.role==='owner'?'관':remote.role==='manager'?'매':'직'}
@@ -1089,24 +1175,36 @@ async function enterRemote(){
     render();
   }
   if(!configurationReady()){shell.innerHTML=`<div class="auth-card"><h2>Supabase 설정 필요</h2><p>배포 파일 <code>config.js</code> 안에 Supabase Project URL과 Publishable Key를 입력하고 다시 배포해 줘.</p><p>ZIP의 <b>SETUP_KO.md</b>에서 전체 설치 순서를 확인할 수 있어.</p></div>`;return;}
+  document.getElementById('remoteLogout')?.addEventListener('click',async()=>{if(remote.dirty&&!confirm('아직 서버에 저장되지 않은 데이터가 있을 수 있어. 로그아웃할까요?'))return;await remote.logout();location.reload()});
+  document.getElementById('remoteRefresh')?.addEventListener('click',()=>{if(remote.dirty||remote.running){toast('서버 저장 완료 후 새로고침해 주세요.');return}location.reload()});
+  window.addEventListener('beforeunload',e=>{if(remote.dirty){e.preventDefault();e.returnValue='저장 중인 내용이 있습니다.'}});
+  // Logging out in another tab ends this tab's session too; reload so it shows the login screen.
+  remote.onSignedOut=()=>location.reload();
   const fragment=new URLSearchParams(location.hash.slice(1));
   const authRedirectError=fragment.get('error_description')||fragment.get('error');
-  let verifiedFromLink=false;
+  const recoveryTokenHash=fragment.get('recovery_token_hash')||'';
+  let verifiedFromLink=false,recoveryFromLink=false;
   if(fragment.get('access_token')&&fragment.get('refresh_token')){
     remote.accept({access_token:fragment.get('access_token'),refresh_token:fragment.get('refresh_token'),
       expires_in:Number(fragment.get('expires_in')||3600),token_type:fragment.get('token_type')||'bearer'});
     verifiedFromLink=fragment.get('type')==='signup';
+    recoveryFromLink=fragment.get('type')==='recovery';
     history.replaceState(null,'',location.pathname+location.search);
+  }else if(recoveryTokenHash){
+    // Custom reset template: verify only when the owner submits, so mail link scanners can't use up the token.
+    history.replaceState(null,'',location.pathname+location.search);
+    newPasswordForm(recoveryTokenHash);return;
   }else if(authRedirectError){
     history.replaceState(null,'',location.pathname+location.search);
-    authForm('login');displayMessage('인증 링크를 확인할 수 없어요: '+authRedirectError,true);return;
+    authForm('login');displayMessage(authErrorText({code:fragment.get('error_code')||'',message:authRedirectError},'인증 링크 확인'),true);return;
   }
-  if(await remote.restore())try{if(verifiedFromLink)authEmailVerified();else await afterAuth();}catch(e){shell.innerHTML=`<div class="auth-card"><h2>서버 연결 실패</h2><p>${esc(e.message)}</p><button class="btn" id="retryCloud">다시 시도</button><button class="btn" id="reloginCloud">로그인 새로하기</button></div>`;
-    shell.querySelector('#retryCloud').onclick=()=>location.reload();shell.querySelector('#reloginCloud').onclick=async()=>{await remote.logout();authForm('login')}}
-  else authForm('login');
-  document.getElementById('remoteLogout')?.addEventListener('click',async()=>{if(remote.dirty&&!confirm('아직 서버에 저장되지 않은 데이터가 있을 수 있어. 로그아웃할까요?'))return;await remote.logout();location.reload()});
-  document.getElementById('remoteRefresh')?.addEventListener('click',()=>{if(remote.dirty||remote.running){toast('서버 저장 완료 후 새로고침해 주세요.');return}location.reload()});
-  window.addEventListener('beforeunload',e=>{if(remote.dirty){e.preventDefault();e.returnValue='저장 중인 내용이 있습니다.'}});
+  let restored=false;
+  try{restored=await remote.restore();}catch(e){connectionProblem(e);return;}
+  if(restored){
+    if(recoveryFromLink){newPasswordForm();return;}
+    try{if(verifiedFromLink)authEmailVerified();else await afterAuth();}catch(e){shell.innerHTML=`<div class="auth-card"><h2>서버 연결 실패</h2><p>${esc(authErrorText(e))}</p><button class="btn" id="retryCloud">다시 시도</button><button class="btn" id="reloginCloud">로그인 새로하기</button></div>`;
+      shell.querySelector('#retryCloud').onclick=()=>location.reload();shell.querySelector('#reloginCloud').onclick=async()=>{await remote.logout();authForm('login')}}
+  }else authForm('login');
 }
 // Until entity-level RBAC is ready, therapist logins are strictly read-only, not fake write access.
 document.addEventListener('click',e=>{

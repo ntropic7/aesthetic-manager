@@ -175,6 +175,7 @@
 .auth-screen .auth-mode-switch{border-top:1px solid #e8efea;padding-top:14px;margin-top:6px;text-align:center;color:#728679;font-size:12px}
 .auth-screen .auth-link-button{border:0;background:transparent;color:#277b5c;font-size:13px;font-weight:800;cursor:pointer;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
 .auth-screen .auth-link-button:hover{color:#14533e}
+.auth-screen .auth-forgot-row{text-align:right;margin-top:-2px}
 .auth-screen .auth-steps{display:flex;justify-content:space-between;gap:5px;padding:10px 8px;border:1px solid #d7e7dc;border-radius:11px;background:#f5faf6;font-size:11px;font-weight:720;color:#829489}
 .auth-screen .auth-steps span.on{color:#1f7455}
 .auth-screen-signup{border-top:5px solid #2d8966!important;background:linear-gradient(165deg,#f7fcf8 0%,#ffffff 33%)!important}
@@ -445,3 +446,4 @@ button,a,input,select,textarea{touch-action:manipulation;}
 #saveStatus[data-state="saving"]{background:#fff4d3;color:#66500d;border-color:#e9d28c}
 #saveStatus[data-state="saved"]{background:#e5f4eb;color:#1c5c42;border-color:#b5d9c1}
 #saveStatus[data-state="failed"]{background:#fff0ec;color:#9b3322;border-color:#efb9ae;font-weight:700}
+#saveStatus[data-state="retrying"]{background:#fff4d3;color:#66500d;border-color:#e9d28c}
