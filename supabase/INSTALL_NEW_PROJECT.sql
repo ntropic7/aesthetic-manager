@@ -1183,3 +1183,14 @@ DROP TRIGGER IF EXISTS aesthetic_validate_shop_state_v17 ON public.shop_states;
 CREATE TRIGGER aesthetic_validate_shop_state_v17
   BEFORE INSERT OR UPDATE OF data ON public.shop_states
   FOR EACH ROW EXECUTE FUNCTION public.aesthetic_validate_shop_state_v17();
+
+-- 007: keep-alive ping (see supabase/migrations/007_keepalive_ping.sql)
+CREATE OR REPLACE FUNCTION public.ongeol_ping()
+RETURNS timestamptz
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$ SELECT pg_catalog.now() $$;
+
+REVOKE ALL ON FUNCTION public.ongeol_ping() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ongeol_ping() TO anon, authenticated;

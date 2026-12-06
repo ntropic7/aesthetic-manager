@@ -5,7 +5,7 @@
   "type": "module",
   "description": "OnGyeol Manager: booking-based multi-industry store management PWA (Supabase)",
   "scripts": {
-    "test": "node --test tests/test.domain.mjs tests/test.cloud.mjs tests/test.brand.mjs tests/test.roles.mjs tests/test_v14_features.mjs tests/test_ux_v15.mjs tests/test_v17_integrity.mjs tests/test_session_resilience.mjs",
+    "test": "node --test tests/test.domain.mjs tests/test.cloud.mjs tests/test.brand.mjs tests/test.roles.mjs tests/test_v14_features.mjs tests/test_ux_v15.mjs tests/test_v17_integrity.mjs tests/test_session_resilience.mjs tests/test_keepalive.mjs",
     "test:syntax": "node --check web/app.js && node --check web/sync.js && node --check web/domain.js",
     "test:browser": "python tests/test_ux_v15_browser.py",
     "test:browser:full": "python tests/test_full_workflows_v16.py",
