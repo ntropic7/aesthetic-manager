@@ -99,6 +99,9 @@ try:
   page.locator('#mobileNav [data-mobile-more]').click()
   assert page.locator('#modalRoot [data-nav=\"settings\"]').count()==1
   assert page.locator('#modalRoot [data-more-logout]').count()==1
+  # Phones hide the sidebar, so the full menu is where testers read the app version.
+  more_account=page.locator('#modalRoot .more-account').inner_text()
+  assert re.search(r'v\d+\.\d+',more_account),('version missing from mobile menu',more_account)
   page.locator('#modalRoot [data-nav=\"settings\"]').click()
   assert page.get_by_role('heading',name='설정',exact=True).count()>=1
   assert not errors,errors

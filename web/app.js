@@ -2,6 +2,7 @@ import { bookingConflict, validateSlot, validateShopState } from './domain.js';
 import { RemoteState, serverMode, configurationReady } from './sync.js';
 
 'use strict';
+const APP_VERSION='v1.9';
 const KEY='ongeol_platform_v06';
 const remote = new RemoteState((message)=>{
   let n=document.getElementById('cloudError');if(!n){n=document.createElement('div');n.className='cloud-banner';n.id='cloudError';document.body.appendChild(n)}
@@ -859,7 +860,7 @@ async function backupImport(file){try{if(serverMode())throw Error('실제 서버
 // v1.4 mobile discoverability and customer-context workbench.
 function openMobileMore(){
  const shortcuts=[['ai','✧','상담 기록'],['memberships','◉','회원권·결제'],['operations','▧','매장 운영'],['analytics','▥','매출·통계'],['settings','⚙','설정']];
- openModal(`<div class="more-heading"><h2>전체 메뉴</h2><p class="subtle">원하는 업무를 선택하세요.</p></div><div class="mobile-more-grid">${shortcuts.map(([id,ic,label])=>`<button type="button" data-nav="${id}" class="mobile-more-link"><span aria-hidden="true">${ic}</span><strong>${label}</strong><span class="more-chevron" aria-hidden="true">›</span></button>`).join('')}</div><div class="more-account"><span>매장 계정</span><button type="button" class="btn small" data-more-refresh>새로고침</button><button type="button" class="btn small" data-more-logout>로그아웃</button></div>`);
+ openModal(`<div class="more-heading"><h2>전체 메뉴</h2><p class="subtle">원하는 업무를 선택하세요.</p></div><div class="mobile-more-grid">${shortcuts.map(([id,ic,label])=>`<button type="button" data-nav="${id}" class="mobile-more-link"><span aria-hidden="true">${ic}</span><strong>${label}</strong><span class="more-chevron" aria-hidden="true">›</span></button>`).join('')}</div><div class="more-account"><span>매장 계정 · ${APP_VERSION}</span><button type="button" class="btn small" data-more-refresh>새로고침</button><button type="button" class="btn small" data-more-logout>로그아웃</button></div>`);
 }
 function briefingHtml(cid,reservation=null){
  const c=customer(cid);if(!c)return '<p>고객을 찾을 수 없습니다.</p>';
@@ -1192,7 +1193,7 @@ async function enterRemote(){
     selectedCustomer=state.customers[0]?.id||'';activeConsultCid=selectedCustomer;view='today';shell.remove();
     document.querySelector('.brand small').textContent='온결 매니저 · 매장 통합관리';
     document.querySelector('.brand b').textContent=remote.shopName;
-    document.querySelector('.sidebottom').innerHTML='Supabase 서버 저장 · v1.9<br>실제 고객정보 사용 전 개인정보·운영 보안 점검이 필요합니다.';
+    document.querySelector('.sidebottom').innerHTML='Supabase 서버 저장 · '+APP_VERSION+'<br>실제 고객정보 사용 전 개인정보·운영 보안 점검이 필요합니다.';
     document.querySelector('.topactions .pill').textContent='● 연결됨';
     const crumb=document.querySelector('.topbar .crumb');if(crumb)crumb.firstChild.textContent=remote.shopName+' ';
     const avatar=document.querySelector('.topactions .avatar');if(avatar){avatar.title=remote.user?.email||remote.user?.phone||'로그인 계정';avatar.textContent=remote.role==='owner'?'관':remote.role==='manager'?'매':'직'}
