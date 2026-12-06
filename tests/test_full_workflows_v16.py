@@ -3,6 +3,7 @@ import os
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_support import inline_app_code
 ROOT=Path(__file__).parents[1]
 state={"customers":[],"reservations":[],"consultations":[],"followups":[],"audits":[],"photos":[],"waitlist":[],"inventory":[],"treatments":[],"membershipUsages":[],"payments":[],"messageDrafts":[],"staffShifts":[],"intakeForms":[],"consents":[],"campaigns":[],"snapshots":[],"messageQueue":[],"hygieneTasks":[],"shopTasks":[],"staffNames":[],"rooms":["공간 A"],"services":[],"weekSeeded":True,"shopConfig":{"name":"테스트 스튜디오","parkingMinutes":120,"cancelHours":24,"commissions":[]}}
 backend={'member':False,'rev':0,'data':state}
@@ -52,11 +53,8 @@ try:
   html=(ROOT/'web'/'index.html').read_text().replace('<script src="./config.js"></script><script type="module" src="./app.js"></script>','')
   page.set_content(html.replace('<link rel="stylesheet" href="./style.css">','').replace('<link rel="manifest" href="./manifest.webmanifest">','').replace('<link rel="icon" type="image/svg+xml" href="./icon.svg">',''),wait_until='domcontentloaded')
   page.add_style_tag(content=(ROOT/'web'/'style.css').read_text())
-  page.evaluate("window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false}; if(!crypto.randomUUID) crypto.randomUUID=()=> '00000000-0000-4000-8000-000000000001';")
-  domain=(ROOT/'web'/'domain.js').read_text().replace('export const ','const ').replace('export function ','function ')
-  sync=(ROOT/'web'/'sync.js').read_text().replace('export const ','const ').replace('export function ','function ').replace('export class ','class ')
-  app=(ROOT/'web'/'app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { bookingConflict, validateSlot, validateShopState } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
-  code='\n'.join(['(function(){',domain,'Object.assign(window,{bookingConflict,validateSlot,validateShopState});})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
+  page.evaluate("window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false}; if(!crypto.randomUUID){let n=0;crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')}")
+  code=inline_app_code()
   page.evaluate((ROOT/'tests'/'mock_fetch.js').read_text())
   page.add_script_tag(content=code)
   assert page.get_by_text('온결 매니저',exact=False).count() >= 1
@@ -80,7 +78,9 @@ try:
   def state_of(expr):
    return page.evaluate('(function(){return '+expr+'})()')
   def wait_save():
-   page.wait_for_timeout(130)
+   # Row sync sends a batch per change; wait until nothing is in flight or unsaved.
+   page.wait_for_timeout(30)
+   page.wait_for_function('!remote.running && !remote.batch && !remote.dirty',timeout=3000)
   tests=[]
   def check(condition,label):
    assert condition,label
@@ -144,12 +144,20 @@ try:
   page.locator('#mbName').fill('기본관리 3회권')
   page.locator('#mbTotal').fill('3')
   click('[data-extra="membershipSave"]');wait_save()
-  check(page.evaluate('window.__cloud.data.customers')[0]['membership']['total']==3,'회원권 발행')
+  passes=lambda:page.evaluate('window.__cloud.data.membershipPasses')
+  ledger=lambda:page.evaluate('window.__cloud.data.membershipUsages')
+  def used(pid):
+   p=[x for x in passes() if x['id']==pid][0]
+   return p['total']-sum(u['delta'] for u in ledger() if u['membershipId']==pid)
+  check(len(passes())==1 and passes()[0]['total']==3,'회원권 발행')
+  first_pass=passes()[0]['id']
+  check([u['type'] for u in ledger()]==['ISSUE'] and used(first_pass)==0,'회원권 발행 원장 기록')
   click('[data-extra="membershipNew"]')
-  page.locator('#mbName').fill('덮어쓰기 위험권')
-  click('[data-extra="membershipSave"]')
-  check(page.evaluate('window.__cloud.data.customers')[0]['membership']['name']=='기본관리 3회권','잔여 회원권 덮어쓰기 방지')
-  click('#modalRoot [data-act="closeModal"]')
+  page.locator('#mbName').fill('추가 10회권')
+  page.locator('#mbExpire').fill('2099-12-31')
+  click('[data-extra="membershipSave"]');wait_save()
+  check(len(passes())==2 and passes()[0]['name']=='기본관리 3회권' and used(first_pass)==0,'추가 회원권 발행 시 기존 회원권 유지')
+  second_pass=[x for x in passes() if x['id']!=first_pass][0]['id']
   view('reservations')
   click('[data-res-open]:visible')
   click('[data-res-action="complete"]')
@@ -157,13 +165,16 @@ try:
   page.locator('#txRebook').uncheck()
   click('[data-act="saveTreatment"]');wait_save()
   check(page.evaluate('window.__cloud.data.reservations')[0]['status']=='COMPLETED','서비스 완료')
-  check(page.evaluate('window.__cloud.data.customers')[0]['membership']['used']==1,'회원권 정확히 1회 차감')
+  check(used(first_pass)==1 and used(second_pass)==0,'회원권 정확히 1회 차감 (먼저 끝나는 회원권부터)')
+  check(page.evaluate('window.__cloud.data.treatments')[0]['membershipId']==first_pass,'서비스 기록에 차감 회원권 연결')
   check(len(page.evaluate('window.__cloud.data.treatments'))==1,'서비스 기록 생성')
   click('[data-res-open]:visible')
   page.locator('#resStatusUpdate').select_option('CONFIRMED')
   page.once('dialog',lambda dlg:dlg.accept())
   click('[data-res-action="set-status"]');wait_save()
-  check(page.evaluate('window.__cloud.data.customers')[0]['membership']['used']==0,'완료 취소 시 회원권 복원')
+  check(used(first_pass)==0,'완료 취소 시 회원권 복원')
+  consume=[u for u in ledger() if u['type']=='CONSUME'][0]
+  check([u['reversesId'] for u in ledger() if u['type']=='REVERSAL']==[consume['id']],'완료 취소는 원장에 취소 기록으로 남김')
   check(page.evaluate('window.__cloud.data.treatments')[0]['voided'] is True,'완료 취소 시 기록 취소 마킹')
 
 

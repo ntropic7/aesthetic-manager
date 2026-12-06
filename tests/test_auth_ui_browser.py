@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_support import inline_app_code
 ROOT=Path(__file__).resolve().parents[1]
 html=(ROOT/'web/index.html').read_text().replace('<script src="./config.js"></script><script type="module" src="./app.js"></script>','')
 html=html.replace('<link rel="stylesheet" href="./style.css">','').replace('<link rel="manifest" href="./manifest.webmanifest">','').replace('<link rel="icon" type="image/svg+xml" href="./icon.svg">','')
@@ -17,10 +18,7 @@ window.fetch=async function(url,opts={}){
   return originalFetch(url,opts);
 };
 """
-domain=(ROOT/'web/domain.js').read_text().replace('export const ','const ').replace('export function ','function ')
-sync=(ROOT/'web/sync.js').read_text().replace('export const ','const ').replace('export function ','function ').replace('export class ','class ')
-app=(ROOT/'web/app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { bookingConflict, validateSlot, validateShopState } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
-code='\n'.join(['(function(){',domain,'Object.assign(window,{bookingConflict,validateSlot,validateShopState});})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
+code=inline_app_code()
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
     errors=[]

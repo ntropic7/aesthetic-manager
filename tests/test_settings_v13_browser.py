@@ -3,6 +3,7 @@ import os
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_support import inline_app_code
 ROOT=Path(__file__).parents[1]
 state={"customers":[],"reservations":[],"consultations":[],"followups":[],"audits":[],"photos":[],"waitlist":[],"inventory":[],"treatments":[],"membershipUsages":[],"payments":[],"messageDrafts":[],"staffShifts":[],"intakeForms":[],"consents":[],"campaigns":[],"snapshots":[],"messageQueue":[],"hygieneTasks":[],"shopTasks":[],"staffNames":[],"rooms":["공간 A"],"services":[],"weekSeeded":True,"shopConfig":{"name":"테스트 스튜디오","parkingMinutes":120,"cancelHours":24,"commissions":[]}}
 backend={'member':False,'rev':0,'data':state}
@@ -50,10 +51,7 @@ try:
   page.set_content(html.replace('<link rel="stylesheet" href="./style.css">','').replace('<link rel="manifest" href="./manifest.webmanifest">','').replace('<link rel="icon" type="image/svg+xml" href="./icon.svg">',''),wait_until='domcontentloaded')
   page.add_style_tag(content=(ROOT/'web'/'style.css').read_text())
   page.evaluate("window.ONGEOL_CONFIG={apiMode:'supabase',supabaseUrl:'https://demo.supabase.co',supabasePublishableKey:'sb_publishable_test_key',phoneAuthEnabled:false};")
-  domain=(ROOT/'web'/'domain.js').read_text().replace('export const ','const ').replace('export function ','function ')
-  sync=(ROOT/'web'/'sync.js').read_text().replace('export const ','const ').replace('export function ','function ').replace('export class ','class ')
-  app=(ROOT/'web'/'app.js').read_text().replace("import { bookingConflict } from './domain.js';",'').replace("import { bookingConflict, validateSlot, validateShopState } from './domain.js';",'').replace("import { RemoteState, serverMode, configurationReady } from './sync.js';",'')
-  code='\n'.join(['(function(){',domain,'Object.assign(window,{bookingConflict,validateSlot,validateShopState});})();','(function(){',sync,'Object.assign(window,{RemoteState,serverMode,configurationReady});})();',app])
+  code=inline_app_code()
   page.evaluate((ROOT/'tests'/'mock_fetch.js').read_text())
   page.add_script_tag(content=code)
   assert page.get_by_text('온결 매니저',exact=False).count() >= 1

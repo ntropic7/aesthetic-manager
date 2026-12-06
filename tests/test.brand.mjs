@@ -22,6 +22,7 @@ test('main labels are multi-industry, while business identifiers remain compatib
   assert.match(app, /고객 특성·선호 프로필/);
   assert.match(app, /방문 전후 사진/);
   assert.doesNotMatch(app, /피부관리샵 운영|관리사별/);
-  assert.match(sync, /ongeol_save_state/);
+  assert.match(sync, /ongeol_apply/);
+  assert.match(sync, /ongeol_pull/);
   assert.match(sync, /window\.ONGEOL_CONFIG|ONGEOL_CONFIG/);
 });

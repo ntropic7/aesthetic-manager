@@ -41,6 +41,14 @@ export function validateShopState(data) {
     if (![m.total,m.used].every(Number.isInteger) || m.total<=0 || m.used<0 || m.used>m.total)
       return {ok:false,code:'INVALID_MEMBERSHIP',id:c.id};
   }
+  // Pass balances come from the ledger; a pass may never be overdrawn (the server enforces this too).
+  const passes=new Set((data.membershipPasses||[]).map(p=>p.id)), balance=new Map();
+  for(const u of (data.membershipUsages||[])) {
+    if (!u.membershipId) continue;
+    if (!passes.has(u.membershipId) || !Number.isInteger(Number(u.delta||0))) return {ok:false,code:'INVALID_MEMBERSHIP',id:u.id};
+    balance.set(u.membershipId,(balance.get(u.membershipId)||0)+Number(u.delta||0));
+  }
+  for(const [id,b] of balance) if (b<0) return {ok:false,code:'INVALID_MEMBERSHIP',id};
   for(const p of (data.payments||[])) {
     if (!Number.isSafeInteger(p.amount) || p.amount<0) return {ok:false,code:'INVALID_PAYMENT',id:p.id};
   }

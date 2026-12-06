@@ -221,3 +221,6 @@ __marimo__/
 
 # Windows download metadata
 *:Zone.Identifier
+
+# Node
+node_modules/

@@ -1,14 +1,19 @@
 {
   "name": "aesthetic-manager",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "type": "module",
   "description": "OnGyeol Manager: booking-based multi-industry store management PWA (Supabase)",
   "scripts": {
-    "test": "node --test tests/test.domain.mjs tests/test.cloud.mjs tests/test.brand.mjs tests/test.roles.mjs tests/test_v14_features.mjs tests/test_ux_v15.mjs tests/test_v17_integrity.mjs tests/test_session_resilience.mjs tests/test_keepalive.mjs",
-    "test:syntax": "node --check web/app.js && node --check web/sync.js && node --check web/domain.js",
+    "test": "node --test tests/test.domain.mjs tests/test.cloud.mjs tests/test.brand.mjs tests/test.roles.mjs tests/test_v14_features.mjs tests/test_ux_v15.mjs tests/test_v17_integrity.mjs tests/test_session_resilience.mjs tests/test_keepalive.mjs tests/test_rowsync.mjs",
+    "test:syntax": "node --check web/app.js && node --check web/sync.js && node --check web/domain.js && node --check web/rowsync.js",
     "test:browser": "python tests/test_ux_v15_browser.py",
     "test:browser:full": "python tests/test_full_workflows_v16.py",
-    "test:all-local": "npm run test:syntax && npm test && python tests/test_auth_ui_browser.py && python tests/test_password_reset_browser.py && python tests/test_settings_v13_browser.py && python tests/test_ux_v15_browser.py && python tests/test_full_workflows_v16.py"
+    "test:all-local": "npm run test:syntax && npm test && npm run test:db && python tests/test_auth_ui_browser.py && python tests/test_password_reset_browser.py && python tests/test_settings_v13_browser.py && python tests/test_ux_v15_browser.py && python tests/test_full_workflows_v16.py && python tests/test_e2e_rows_browser.py",
+    "test:db": "node --test tests/db/test_row_storage.mjs",
+    "test:e2e": "python tests/test_e2e_rows_browser.py"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
   }
 }
